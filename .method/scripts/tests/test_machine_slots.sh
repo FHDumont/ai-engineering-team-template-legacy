@@ -45,7 +45,7 @@ rm -rf "$DUMONTECH_HOME" "$AI_METHOD_LEGACY_CONFIG"
 assert_status 0 "no old file: machine-slots.sh runs at the default folder" \
   env -u AI_METHOD_CONFIG -u AI_METHOD_SLOTS_FASE -u AI_METHOD_LEGACY_WARNED "$repo/.method/scripts/machine-slots.sh" --status
 assert_eq "yes" "$([ -f "$newf" ] && echo yes || echo no)" "the limits file is created under DUMONTECH_HOME/shared"
-assert_eq "700" "$(stat -f %Lp "$DUMONTECH_HOME/shared" 2>/dev/null || stat -c %a "$DUMONTECH_HOME/shared")" "the shared folder is 700"
+assert_eq "700" "$(stat -c %a "$DUMONTECH_HOME/shared" 2>/dev/null || stat -f %Lp "$DUMONTECH_HOME/shared")" "the shared folder is 700"
 assert_eq "0" "$(last_output | grep -c "old machine limits file" || true)" "no warning without the old file"
 mkdir -p "$AI_METHOD_LEGACY_CONFIG"
 printf 'AI_METHOD_SLOTS_FASE=7\n' >"$oldf"
