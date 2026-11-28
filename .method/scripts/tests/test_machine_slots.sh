@@ -117,6 +117,39 @@ assert_eq "1" "$(wc -l <"$RUNS" | tr -d ' ')" "the suite ran once for the two ca
 assert_eq "0" "$(cat "$TMP/first.rc")" "the first call finished"
 assert_eq "" "$(find "$AI_METHOD_CACHE/locks" -name '*.lock' -maxdepth 1)" "the lock is freed at the end"
 
+# Race (issue #358): the holder frees the lock between the waiter's last look at it and its
+# next mkdir. A gate in front of the lock mkdir holds the waiter exactly there, so the holder
+# finishes in the gap; the waiter must print the result it left, not run the suite again.
+: >"$RUNS"
+rm -f "$TMP/hold" "$TMP/gate" "$TMP/gate.arrived" "$TMP/gate.release"
+mkdir -p "$TMP/gatebin"
+cat >"$TMP/gatebin/mkdir" <<G
+#!/usr/bin/env bash
+case "\$*" in
+  *.lock*)
+    if [ -e "$TMP/gate" ]; then
+      : >"$TMP/gate.arrived"
+      i=0; while [ ! -e "$TMP/gate.release" ] && [ "\$i" -lt 600 ]; do sleep 0.1; i=\$((i + 1)); done
+    fi ;;
+esac
+exec /bin/mkdir "\$@"
+G
+chmod +x "$TMP/gatebin/mkdir"
+( PROBE_HOLD="$TMP/hold" validate env AI_METHOD_SLOTS_VALIDATE=2 "$V" --tests >"$TMP/g1.out" 2>&1; echo $? >"$TMP/g1.rc" ) &
+i=0; while [ ! -s "$RUNS" ] && [ "$i" -lt 3000 ]; do sleep 0.1; i=$((i + 1)); done
+( PATH="$TMP/gatebin:$PATH" validate env AI_METHOD_SLOTS_VALIDATE=2 "$V" --tests >"$TMP/g2.out" 2>&1; echo $? >"$TMP/g2.rc" ) &
+i=0; while ! grep -q "already running" "$TMP/g2.out" 2>/dev/null && [ "$i" -lt 3000 ]; do sleep 0.1; i=$((i + 1)); done
+: >"$TMP/gate"
+i=0; while [ ! -e "$TMP/gate.arrived" ] && [ "$i" -lt 3000 ]; do sleep 0.1; i=$((i + 1)); done
+: >"$TMP/hold"
+i=0; while [ ! -e "$TMP/g1.rc" ] && [ "$i" -lt 3000 ]; do sleep 0.1; i=$((i + 1)); done
+: >"$TMP/gate.release"
+wait
+assert_eq "0" "$(cat "$TMP/g2.rc")" "the waiter whose lock was freed in the gap returns the result"
+assert_contains "$(cat "$TMP/g2.out")" "tests: 1 passed, 0 failed" "it prints the result of the first run"
+assert_eq "1" "$(wc -l <"$RUNS" | tr -d ' ')" "the suite ran once when the lock was freed in the gap"
+assert_eq "" "$(find "$AI_METHOD_CACHE/locks" -name '*.lock' -maxdepth 1)" "the lock is freed after the race"
+
 # Incremental lint: only the files changed against main. A fake shellcheck (the machine
 # may not have the real one) fails on any file with the word BAD and logs what it was given.
 mkdir -p "$TMP/bin"
