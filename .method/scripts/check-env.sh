@@ -218,11 +218,17 @@ fi
 
 # Host config paths outside $DUMONTECH_HOME (ADR-009): a warning only, never an exit code.
 warn_host_config_paths() {
-  local slug f re hit
+  local slug f re hit manifest
+  manifest="$ROOT/.github/method-files.txt"
+  # The template itself is all method: nothing in it is a repository file to migrate.
+  [ "$(tr -d '[:space:]' <"$ROOT/.github/method-origin" 2>/dev/null)" = template ] && return 0
   slug="$(secret_repo_slug)"
   re='(~|\$HOME|\$\{HOME\})/\.config/|~/\.'"$(printf '%s' "$slug" | sed 's/[][\.*^$/]/\\&/g')"'/'
   git ls-files | while IFS= read -r f; do
-    case "$f" in .method/*|.github/*|docs/*|*.md|.env.example) continue ;; esac
+    # Only the method's own files and .env.example are skipped: the manifest method-diff.sh uses,
+    # the method folder and the method docs (the same set fetch-template.sh --apply copies).
+    case "$f" in .method/*|AGENTS.md|CLAUDE.md|docs/process-design.md|docs/adr/*|.cursor/rules/*|.env.example) continue ;; esac
+    [ -f "$manifest" ] && grep -qxF -- "$f" "$manifest" && continue
     [ -f "$f" ] || continue
     hit="$(grep -v 'ai-method' "$f" 2>/dev/null | grep -E -- "$re" || true)"
     if [ -n "$hit" ]; then
