@@ -46,7 +46,7 @@ wait_for() {
   while [ "$i" -lt "$n" ]; do "$@" && return 0; sleep 0.1; i=$((i + 1)); done
   return 1
 }
-cmd_has() { ps -o command= -p "$1" 2>/dev/null | grep -q -- "$2"; }
+cmd_has() { local out; out="$(ps -o command= -p "$1" 2>/dev/null)"; case "$out" in *"$2"*) return 0 ;; esac; return 1; }
 # The claude child of a pid: the one whose command has -p task (not a sleep of its own).
 claude_child() { ps -axo pid=,ppid=,command= | awk -v p="$1" '$2 == p && /-p task/ && !f { print $1; f = 1 }'; }
 has_claude_child() { [ -n "$(claude_child "$1")" ]; }
