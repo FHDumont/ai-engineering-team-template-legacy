@@ -21,6 +21,6 @@ Uma primeira versão desta fase criou um script que carregava o `.env` na subida
 
 ## Consequências
 
-Pendência: o `~/.config/ai-method/machine-limits.env` do próprio método ainda está fora da regra; a migração é a issue #350. O `check-env.sh` avisa (`warn:`, sem mudar o código de saída) quando um arquivo rastreado cita caminho de configuração do host fora de `$DUMONTECH_HOME`; os caminhos antigos do `.env` (`~/.<repo>/.env`, `~/.config/<repo>/.env`) seguem só lidos, como legado para migração.
+Os limites da máquina do método ficam em `$DUMONTECH_HOME/shared/machine-limits.env` (issue #350); o caminho antigo `~/.config/ai-method/machine-limits.env` nunca é lido, e o script só avisa o dono de que há arquivo antigo para ele apagar. O `check-env.sh` avisa (`warn:`, sem mudar o código de saída) quando um arquivo rastreado cita caminho de configuração do host fora de `$DUMONTECH_HOME`; os caminhos antigos do `.env` (`~/.<repo>/.env`, `~/.config/<repo>/.env`) seguem só lidos, como legado para migração.
 
 Nada muda em produção nem no deploy. Quem quiser, lê o compartilhado na aplicação (por exemplo, um `env_file` a mais no compose, antes do `.env` dela); é opcional e de cada repo. O método não cria, não edita e não lê esses arquivos.

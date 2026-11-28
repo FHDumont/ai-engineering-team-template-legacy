@@ -21,7 +21,7 @@
 #:   whose CPU is under 1%, with their MCPs. --under only narrows that set; the
 #:   directory is canonicalized and a path outside this repository is refused
 #:   (exit 2) before any signal. --dry-run lists what it would stop.
-#: N: --older-than, else AI_METHOD_IDLE_HOURS of ~/.config/ai-method/machine-limits.env
+#: N: --older-than, else AI_METHOD_IDLE_HOURS of $DUMONTECH_HOME/shared/machine-limits.env
 #:   (default 4).
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
