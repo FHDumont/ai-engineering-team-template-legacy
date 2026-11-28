@@ -38,6 +38,19 @@ spawn() { "$@" >/dev/null 2>&1 & PIDS="$PIDS $!"; }
 export PROCS_APP_MARK="$TMP/Claude.app"
 # A zombie of this shell counts as dead.
 alive() { case "$(ps -o stat= -p "$1" 2>/dev/null)" in ""|Z*) echo dead ;; *) echo alive ;; esac; }
+# wait_for <seconds> <command...>: polls the command until it succeeds. The tests wait for
+# the event they need (a process up, a process gone), never for a fixed time: a loaded
+# machine starts and stops processes late (issue #358).
+wait_for() {
+  local n=$(( $1 * 10 )) i=0; shift
+  while [ "$i" -lt "$n" ]; do "$@" && return 0; sleep 0.1; i=$((i + 1)); done
+  return 1
+}
+cmd_has() { ps -o command= -p "$1" 2>/dev/null | grep -q -- "$2"; }
+# The claude child of a pid: the one whose command has -p task (not a sleep of its own).
+claude_child() { ps -axo pid=,ppid=,command= | awk -v p="$1" '$2 == p && /-p task/ && !f { print $1; f = 1 }'; }
+has_claude_child() { [ -n "$(claude_child "$1")" ]; }
+is_dead() { [ "$(alive "$1")" = dead ]; }
 
 # Own process group, same session, so cleanup still stops it (issue #120).
 python3 -c 'import os,sys; os.setpgid(0,0); os.execvp(sys.argv[1], sys.argv[1:])' \
@@ -47,9 +60,13 @@ spawn "$TMP/fake/server" "$TMP/other"; elsewhere=$!    # a process of another di
 spawn "$TMP/Claude.app/Contents/app.sh" "$TMP/wt" "$TMP/fake/claude"; appchild=$! # claude of the app, cwd in the worktree
 (cd "$TMP/other" || exit; exec "$TMP/fake/claude" -p task --session-id sid-123 >/dev/null 2>&1) &
 head=$!; PIDS="$PIDS $head"
-sleep 1
-# The claude of the app is the child of the script that has Claude.app in its path.
-appclaude="$(ps -axo pid=,ppid= | awk -v p="$appchild" '$2 == p { print $1; exit }')"
+# The claude of the app is the child of the script that has Claude.app in its path; it
+# and the other fake processes may start late on a loaded machine, so wait for each.
+wait_for 30 has_claude_child "$appchild" || bad "the claude of the app did not start"
+appclaude="$(claude_child "$appchild")"
+wait_for 30 cmd_has "$head" "session-id sid-123" || bad "the headless child did not start"
+wait_for 30 cmd_has "$srv" "sleep 300" || bad "the server did not start"
+wait_for 30 cmd_has "$elsewhere" "sleep 300" || bad "the other server did not start"
 
 # Worktree sweep: stops the server, keeps the other directory and the app session.
 out="$(procs_cleanup_worktree "$TMP/wt" 11 "")"
@@ -64,7 +81,7 @@ procs_cleanup_worktree "$TMP/wt" 11 "$TMP/trace.jsonl" >/dev/null
 assert_eq alive "$(alive "$head")" "a pid whose command lacks the session id is not stopped"
 echo "{\"event\":\"phase_headless\",\"issue\":\"11\",\"pid\":\"$head\",\"child_session\":\"sid-123\"}" >"$TMP/trace.jsonl"
 procs_cleanup_worktree "$TMP/wt" 11 "$TMP/trace.jsonl" >/dev/null
-sleep 1
+wait_for 30 is_dead "$head" || true
 assert_eq dead "$(alive "$head")" "the headless child of the trace is stopped"
 assert_eq alive "$(alive "$appclaude")" "the app session still stays"
 
@@ -76,7 +93,7 @@ repo_s="$(make_repo)"
 mkdir -p "$repo_s/other"
 (cd "$repo_s/other" || exit; exec "$TMP/fake/claude" -p idle >/dev/null 2>&1) &
 hl=$!; PIDS="$PIDS $hl"
-sleep 1
+wait_for 30 cmd_has "$hl" "idle" || bad "the idle headless session did not start"
 assert_status 0 "sessions.sh --list" "$S" --list
 assert_contains "$(last_output)" "headless" "--list shows the headless session"
 assert_contains "$(last_output)" " app " "--list shows the app session"
@@ -88,7 +105,7 @@ assert_status 0 "--close-idle --dry-run" \
 assert_eq alive "$(alive "$hl")" "dry-run stops nothing"
 assert_status 0 "--close-idle --older-than 0 stops it" \
   bash -c 'cd "$1" && exec "$2" --close-idle --older-than 0 --under "$1"' _ "$repo_s" "$S"
-sleep 1
+wait_for 30 is_dead "$hl" || true
 assert_eq dead "$(alive "$hl")" "an idle headless session is stopped"
 assert_eq alive "$(alive "$appclaude")" "--close-idle never stops a child of the Claude.app"
 
