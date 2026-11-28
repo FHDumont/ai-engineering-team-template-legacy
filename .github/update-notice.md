@@ -50,6 +50,10 @@ Esta issue fecha no merge do PR. Não há fase de teste depois: a prova é a pri
 
 > O PR de atualização que parte de `c1b76da` recebe `needs-owner-ok` do verificador antigo da base; quem troca `ci.yml` e os verificadores recebe `needs-gate-review`, uma segunda revisão automática sem o ok do dono. A label nova do portão entra no merge pelo `close-phase.sh`, sem passo manual.
 
+## Configuração fora do projeto (ADR-009)
+
+Regra: configuração dentro do projeto ou do container é da aplicação; qualquer arquivo de configuração ou segredo fora do projeto, no host, fica sempre em `$DUMONTECH_HOME` (`projetos/<repo>/` ou `shared/`), nunca em `~/.config/<app>/` nem `~/.<app>/`. O `check-env.sh` novo avisa (`warn:`) cada arquivo rastreado que cita um desses caminhos. Se o aviso aparecer, abra uma issue própria para migrar esses arquivos; o método não apaga nem move nada, e o aviso não impede a fase.
+
 ## Troca de caminhos (scripts/ para .method/scripts/)
 
 Todo `scripts/` do método passa a `.method/scripts/`; o link `scripts` deixou de existir. Nos arquivos que o `--apply` não sobrescreve (`adapted`, `repo-owned`) e no que é só do repo, troque à mão:
