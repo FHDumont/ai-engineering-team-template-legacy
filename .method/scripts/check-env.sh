@@ -21,6 +21,11 @@
 #: opening a phase relies on the green "CI" check of the base commit of main
 #: (phase-start.sh) and the suite runs at the end (close-phase.sh --prepare) and in
 #: CI; running it at every opening costs minutes and machine load for no new fact.
+#: Host config outside $DUMONTECH_HOME (ADR-009): prints one `warn:` line per tracked file
+#: that cites ~/.config/, $HOME/.config/, ${HOME}/.config/ or ~/.<repo-slug>/ (cache is not
+#: config). Skips the method's own files (.method/, .github/, docs/, *.md, .env.example)
+#: and lines with `ai-method` (issue #350). It never changes or moves anything and never
+#: changes the exit code.
 #: Exits 1 on the first problem that blocks work.
 #: On a phase branch (issue-<n> in its name) some docs/specs/*.md must cite #<n>.
 #: Session pair: in a Claude session (CLAUDE_CODE_SESSION_ID) of a phase branch it
@@ -210,6 +215,21 @@ if [ "$(git config --get core.hooksPath || true)" != ".githooks" ]; then
 else
   echo "ok: git hooks installed"
 fi
+
+# Host config paths outside $DUMONTECH_HOME (ADR-009): a warning only, never an exit code.
+warn_host_config_paths() {
+  local slug f re
+  slug="$(secret_repo_slug)"
+  re='(~|\$HOME|\$\{HOME\})/\.config/|~/\.'"$(printf '%s' "$slug" | sed 's/[][\.*^$/]/\\&/g')"'/'
+  git ls-files | while IFS= read -r f; do
+    case "$f" in .method/*|.github/*|docs/*|*.md|.env.example) continue ;; esac
+    [ -f "$f" ] || continue
+    if grep -v 'ai-method' "$f" 2>/dev/null | grep -q -E -- "$re"; then
+      echo "warn: $f cites a host config path outside \$DUMONTECH_HOME: config or secrets outside the project go in \$DUMONTECH_HOME/projetos/<repo>/ or shared/ (ADR-009); migrate it in an issue of its own"
+    fi
+  done
+}
+warn_host_config_paths
 
 # Does the phase spec cite bots? Then a secret provider must exist (the bot notice reads the webhook).
 spec_cites_bots() {
