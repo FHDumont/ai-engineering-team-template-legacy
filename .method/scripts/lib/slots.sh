@@ -8,7 +8,8 @@
 #   locks/                   one lock per worktree for validate.sh
 #   history.tsv              wait and duration of every validation and phase.
 #                            A phase duration is wall time minus the wait for the owner.
-# Limits: ~/.config/ai-method/machine-limits.env (AI_METHOD_CONFIG overrides the folder).
+# Limits: $DUMONTECH_HOME/shared/machine-limits.env (default ~/.dumontech; AI_METHOD_CONFIG overrides the folder).
+# The old ~/.config/ai-method/machine-limits.env is never read (AI_METHOD_LEGACY_CONFIG moves its folder, for tests).
 
 SLOTS_LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SLOT_DIR=""
@@ -19,10 +20,17 @@ slots_home() { printf '%s\n' "${AI_METHOD_CACHE:-$HOME/.cache/ai-method}"; }
 # Loads the limits: creates the file from the .example on the first run, then reads
 # NAME=value lines that the environment does not set, then fills the defaults.
 slots_load_limits() {
-  local dir="${AI_METHOD_CONFIG:-$HOME/.config/ai-method}" f line name val cpus
+  local dir="${AI_METHOD_CONFIG:-${DUMONTECH_HOME:-$HOME/.dumontech}/shared}" f line name val cpus old
   f="$dir/machine-limits.env"
   if [ ! -f "$f" ] && [ -f "$SLOTS_LIB_DIR/machine-limits.env.example" ]; then
-    mkdir -p "$dir" 2>/dev/null && cp "$SLOTS_LIB_DIR/machine-limits.env.example" "$f" 2>/dev/null || true
+    { [ -d "$dir" ] || (umask 077; mkdir -p "$dir") 2>/dev/null; } &&
+      cp "$SLOTS_LIB_DIR/machine-limits.env.example" "$f" 2>/dev/null || true
+  fi
+  # The old location is never read; if it still exists, tell the owner once per run.
+  old="${AI_METHOD_LEGACY_CONFIG:-$HOME/.config/ai-method}/machine-limits.env"
+  if [ -f "$old" ] && [ -z "${AI_METHOD_LEGACY_WARNED:-}" ]; then
+    export AI_METHOD_LEGACY_WARNED=1
+    echo "warn: old machine limits file found at $old; it is no longer read. The limits now live in $f. Copy the values you want there, then delete the old file (the method never deletes or moves it)." >&2
   fi
   if [ -f "$f" ]; then
     while IFS= read -r line; do

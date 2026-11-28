@@ -98,16 +98,8 @@ method_grep() {
   [ "${#paths[@]}" -gt 0 ] || return 0
   git -C "$root" grep "$@" -- "${paths[@]}" ':!.method/scripts/tests/template'
 }
-# The time limit of the tests comes from the real machine-limits.env (issue #71): only
-# these two values are read, before the folder is swapped, and nothing is created there.
-for _v in AI_METHOD_TEST_TIMEOUT_SECONDS AI_METHOD_WARN_LOAD1; do
-  if [ -z "$(eval "printf %s \"\${$_v:-}\"")" ]; then
-    _l="$(grep -s "^$_v=" "${AI_METHOD_CONFIG:-$HOME/.config/ai-method}/machine-limits.env" | tail -1 || true)"
-    [ -z "$_l" ] || export "$_v=${_l#*=}"
-  fi
-done
 # No test touches the slots, limits and history of the machine.
-export AI_METHOD_CACHE="$TMP/ai-method-cache" AI_METHOD_CONFIG="$TMP/ai-method-config"
+export AI_METHOD_CACHE="$TMP/ai-method-cache" AI_METHOD_CONFIG="$TMP/ai-method-config" AI_METHOD_LEGACY_CONFIG="$TMP/ai-method-legacy"
 export AI_METHOD_POLL_SECONDS=1 AI_METHOD_SLOTS_VALIDATE=20 AI_METHOD_SLOTS_FASE=20
 # No test inherits the session of whoever runs it: each one names its own.
 unset CLAUDE_CODE_SESSION_ID
