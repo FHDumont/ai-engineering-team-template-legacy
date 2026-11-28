@@ -38,6 +38,26 @@ for name in $(sed -n 's/^\(AI_METHOD_[A-Z0-9_]*\)=.*/\1/p' "$SCRIPTS/lib/machine
 done
 assert_contains "$(last_output)" "validate: 0/20 in use" "the environment limit wins over the file"
 
+# Default location: $DUMONTECH_HOME/shared (a temporary home); the old path is never read.
+newf="$DUMONTECH_HOME/shared/machine-limits.env"
+oldf="$AI_METHOD_LEGACY_CONFIG/machine-limits.env"
+rm -rf "$DUMONTECH_HOME" "$AI_METHOD_LEGACY_CONFIG"
+assert_status 0 "no old file: machine-slots.sh runs at the default folder" \
+  env -u AI_METHOD_CONFIG -u AI_METHOD_SLOTS_FASE -u AI_METHOD_LEGACY_WARNED "$repo/.method/scripts/machine-slots.sh" --status
+assert_eq "yes" "$([ -f "$newf" ] && echo yes || echo no)" "the limits file is created under DUMONTECH_HOME/shared"
+assert_eq "700" "$(stat -f %Lp "$DUMONTECH_HOME/shared" 2>/dev/null || stat -c %a "$DUMONTECH_HOME/shared")" "the shared folder is 700"
+assert_eq "0" "$(last_output | grep -c "old machine limits file" || true)" "no warning without the old file"
+mkdir -p "$AI_METHOD_LEGACY_CONFIG"
+printf 'AI_METHOD_SLOTS_FASE=7\n' >"$oldf"
+assert_status 0 "the old file does not change the exit code" \
+  env -u AI_METHOD_CONFIG -u AI_METHOD_SLOTS_FASE -u AI_METHOD_LEGACY_WARNED "$repo/.method/scripts/machine-slots.sh" --status
+assert_contains "$(last_output)" "fase: 0/3 in use" "a value only in the old file does not count"
+assert_contains "$(last_output)" "old machine limits file found at $oldf" "the old file is named"
+assert_contains "$(last_output)" "now live in $newf" "the new path is named"
+assert_contains "$(last_output)" "delete the old file" "the owner is told to copy and delete"
+assert_eq "yes" "$([ -f "$oldf" ] && echo yes || echo no)" "the method does not delete the old file"
+rm -rf "$AI_METHOD_LEGACY_CONFIG"
+
 # Queue: with the only slot held by a live process, validate.sh waits and times out (exit 4).
 sleep 60 & holder=$!
 slot_info validate 1 "$holder" "$repo"
