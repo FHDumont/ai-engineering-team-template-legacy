@@ -85,6 +85,7 @@ O intervalo entre o commit de origem e o de destino pode exigir ok antes de exec
 
 - Permissões novas: headless com Bash liberado, e qualquer permissão nova em `.claude/settings.json`.
 - Gasto: a CI em push na `main` consome minutos de runner. A escolha vai em `.github/ci-mode` no PR de atualização (ou, sem commit na `main`, `.method/scripts/setup-repo.sh --ci-mode push|pr`).
+- Lab: declare o lab do repo em `.github/lab` (linhas `up:`, `down:` e `link:`); o novo `.method/scripts/lab.sh` o lê e a atualização nunca sobrescreve o arquivo.
 - Ações destrutivas: processos que o método encerra no fim da fase, e arquivos do método que o template removeu.
 
 ## Sugestão de fim
