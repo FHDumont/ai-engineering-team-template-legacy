@@ -31,7 +31,7 @@
 #: others wait with "waiting for a validate slot" and who holds one, up to
 #: AI_METHOD_WAIT_TIMEOUT_SECONDS (exit 4). Wait and duration go to
 #: ~/.cache/ai-method/history.tsv (see machine-slots.sh --report). The limits are in
-#: ~/.config/ai-method/machine-limits.env.
+#: $DUMONTECH_HOME/shared/machine-limits.env.
 #:
 #: At the end: the time of the lint and of the repository block, and the 5 slowest
 #: tests. The repository block time also goes to the history as the validate-repo

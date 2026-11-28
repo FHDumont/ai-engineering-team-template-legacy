@@ -16,7 +16,7 @@
 #: branch yet is committed here, on the phase branch. The entry point of the
 #: method is phase-start.sh, which calls this script.
 #: Takes a machine-wide "fase" slot first (limit AI_METHOD_SLOTS_FASE, default 3, in
-#: ~/.config/ai-method/machine-limits.env): with none free it exits 75 before
+#: $DUMONTECH_HOME/shared/machine-limits.env): with none free it exits 75 before
 #: creating anything and says who holds them. The slot frees itself when the worktree
 #: is gone. Warns, without blocking, when the machine load is high.
 #: A failure after the branch and the worktree exist (spec not committed, check-env.sh

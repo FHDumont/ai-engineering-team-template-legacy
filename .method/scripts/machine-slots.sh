@@ -17,7 +17,7 @@
 #:           applies when the file or a line is missing) and prints one
 #:           "info: time ..." line per measure, with (above) when it passes the
 #:           target. Time is informative only; the exit status is always 0.
-#: Limits live in ~/.config/ai-method/machine-limits.env (created from
+#: Limits live in $DUMONTECH_HOME/shared/machine-limits.env (created from
 #: .method/scripts/lib/machine-limits.env.example on the first run); see process-design §6.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
