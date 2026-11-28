@@ -96,4 +96,26 @@ assert_status 0 "--help works" lab --help
 rm "$repo/.github/lab"
 mv "$TMP/lab.saved" "$repo/.github/lab"
 
+# An up: that fails halfway still leaves the registration: status and down reach what is up.
+cp "$repo/.github/lab" "$TMP/lab.saved"
+cat >"$repo/.github/lab" <<'L'
+up: echo "UP $LAB_ISSUE in $(pwd -P)" >>"$LAB_MAIN_DIR/../lab.log"; echo "half-up" >&2; exit 3
+down: echo "DOWN $LAB_ISSUE in $(pwd -P)" >>"$LAB_MAIN_DIR/../lab.log"
+L
+reset
+assert_status 1 "up that fails exits non-zero" lab up --main
+assert_contains "$(last_output)" "up: command failed" "says the up: command failed"
+assert_contains "$(lab status)" "lab up: main" "status reaches the lab that failed"
+assert_contains "$(cat "$repo/.worktrees/lab-active")" "$mainp" "registration names the folder where up ran"
+: >"$TMP/lab.log"
+assert_status 0 "down after a failed up" lab down
+assert_contains "$(log)" "DOWN  in $mainp" "down runs the down: in that folder"
+assert_contains "$(lab status)" "no lab is up" "registration cleared by down"
+reset
+lab up --main >/dev/null 2>&1 || true
+: >"$TMP/lab.log"
+lab up 8 >/dev/null 2>&1 || true
+assert_eq "DOWN  in $mainp" "$(log | sed -n 1p)" "another up runs the down: of the failed lab first"
+mv "$TMP/lab.saved" "$repo/.github/lab"
+
 finish

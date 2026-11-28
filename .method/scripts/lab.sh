@@ -158,9 +158,11 @@ case "$cmd" in
     fi
     [ "$target_dir" = "$main_dir" ] || link_files "$target_dir"
     echo "starting the lab of $target_label"
-    run_cmd "$target_dir" "$target_issue" "$(conf_values up | tail -n 1)"
+    # Register before running up:, so a lab that comes up halfway stays reachable by status/down.
     mkdir -p "$(dirname "$registry")"
     printf '%s|%s|%s\n' "$target_dir" "$target_issue" "$target_label" >"$registry"
+    run_cmd "$target_dir" "$target_issue" "$(conf_values up | tail -n 1)" ||
+      die "the up: command failed in $target_dir (the lab is registered: run 'lab.sh down' to stop what came up)"
     ;;
   down)
     [ $# -eq 0 ] || die "too many arguments (see --help)" 2
