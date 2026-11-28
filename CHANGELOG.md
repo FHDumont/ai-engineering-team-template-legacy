@@ -4,6 +4,7 @@
 
 ## Funcionalidades
 
+- docs: keep host config outside the project in DUMONTECH_HOME ([#351](https://github.com/FHDumont/ai-engineering-team-template/pull/351)) · 2026-11-28
 - feat: record the log path and parent pid in progress events ([#348](https://github.com/FHDumont/ai-engineering-team-template/pull/348)) · 2026-11-28
 - feat: adoption guide passes validation without manual fixes ([#344](https://github.com/FHDumont/ai-engineering-team-template/pull/344)) · 2026-11-28
 - docs: document shared keys in shared/ and that the method does not touch app startup ([#338](https://github.com/FHDumont/ai-engineering-team-template/pull/338)) · 2026-11-27
