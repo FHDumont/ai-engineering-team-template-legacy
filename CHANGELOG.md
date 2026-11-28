@@ -30,6 +30,7 @@
 
 ## Correções
 
+- fix: stable machine-slots and sessions tests under parallel validations ([#364](https://github.com/FHDumont/ai-engineering-team-template/pull/364)) · 2026-11-28
 - fix: resolve a short method-origin in fetch-template --apply ([#346](https://github.com/FHDumont/ai-engineering-team-template/pull/346)) · 2026-11-28
 - fix: fetch-template.sh --apply survives replacing itself ([#329](https://github.com/FHDumont/ai-engineering-team-template/pull/329)) · 2026-11-27
 - test: accept an app scripts/lib folder in test_method_folder ([#325](https://github.com/FHDumont/ai-engineering-team-template/pull/325)) · 2026-11-27
@@ -76,6 +77,7 @@
 
 ## Outros
 
+- fix(lab): register the lab before running up: so a failed up stays reachable ([#362](https://github.com/FHDumont/ai-engineering-team-template/pull/362)) · 2026-11-28
 - fix(check-env): warn about host config paths in repo docs and .github ([#354](https://github.com/FHDumont/ai-engineering-team-template/pull/354)) · 2026-11-28
 - fix: ignore .worktrees/ in the pending main edit warning and ensure the gitignore lines ([#336](https://github.com/FHDumont/ai-engineering-team-template/pull/336)) · 2026-11-27
 - fix(status): ignore .DS_Store when checking for pending edits on main ([#327](https://github.com/FHDumont/ai-engineering-team-template/pull/327)) · 2026-11-27
