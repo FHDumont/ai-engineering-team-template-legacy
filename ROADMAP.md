@@ -2,10 +2,10 @@
 
 <!-- Gerado por .method/scripts/gen-roadmap.py; não editar à mão. -->
 
-## credentials
-
-- [#350](https://github.com/FHDumont/ai-engineering-team-template/issues/350) Limites da máquina do método saem de ~/.config/ai-method e vão para $DUMONTECH_HOME · média · end:auto-close
-
 ## scripts
 
-- [#352](https://github.com/FHDumont/ai-engineering-team-template/issues/352) check-env.sh: o aviso de configuração do host ignora docs e .github, que a #343 citava · baixa
+- [#360](https://github.com/FHDumont/ai-engineering-team-template/issues/360) lab.sh: um up que falha no meio não fica registrado, e o próximo up não para o lab parcial · média
+
+## sem área
+
+- [#358](https://github.com/FHDumont/ai-engineering-team-template/issues/358) test_machine_slots.sh e test_sessions.sh falham com validações paralelas na mesma máquina · sem prioridade

@@ -4,6 +4,8 @@
 
 ## Funcionalidades
 
+- feat(lab): add lab.sh to start and stop the lab of a phase ([#359](https://github.com/FHDumont/ai-engineering-team-template/pull/359)) · 2026-11-28
+- feat(slots): move machine limits to DUMONTECH_HOME/shared ([#357](https://github.com/FHDumont/ai-engineering-team-template/pull/357)) · 2026-11-28
 - docs: keep host config outside the project in DUMONTECH_HOME ([#351](https://github.com/FHDumont/ai-engineering-team-template/pull/351)) · 2026-11-28
 - feat: record the log path and parent pid in progress events ([#348](https://github.com/FHDumont/ai-engineering-team-template/pull/348)) · 2026-11-28
 - feat: adoption guide passes validation without manual fixes ([#344](https://github.com/FHDumont/ai-engineering-team-template/pull/344)) · 2026-11-28
@@ -74,6 +76,7 @@
 
 ## Outros
 
+- fix(check-env): warn about host config paths in repo docs and .github ([#354](https://github.com/FHDumont/ai-engineering-team-template/pull/354)) · 2026-11-28
 - fix: ignore .worktrees/ in the pending main edit warning and ensure the gitignore lines ([#336](https://github.com/FHDumont/ai-engineering-team-template/pull/336)) · 2026-11-27
 - fix(status): ignore .DS_Store when checking for pending edits on main ([#327](https://github.com/FHDumont/ai-engineering-team-template/pull/327)) · 2026-11-27
 - test: make the method tests load-proof and lint the load patterns ([#319](https://github.com/FHDumont/ai-engineering-team-template/pull/319)) · 2026-11-27
