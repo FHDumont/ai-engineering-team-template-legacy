@@ -4,6 +4,8 @@
 
 ## Funcionalidades
 
+- feat: record the log path and parent pid in progress events ([#348](https://github.com/FHDumont/ai-engineering-team-template/pull/348)) · 2026-11-28
+- feat: adoption guide passes validation without manual fixes ([#344](https://github.com/FHDumont/ai-engineering-team-template/pull/344)) · 2026-11-28
 - docs: document shared keys in shared/ and that the method does not touch app startup ([#338](https://github.com/FHDumont/ai-engineering-team-template/pull/338)) · 2026-11-27
 - feat: warn about old .env folders with the command to migrate or remove them ([#333](https://github.com/FHDumont/ai-engineering-team-template/pull/333)) · 2026-11-27
 - feat(secret): honor DUMONTECH_HOME for the repo .env and shared bots.env ([#331](https://github.com/FHDumont/ai-engineering-team-template/pull/331)) · 2026-11-27
@@ -25,6 +27,7 @@
 
 ## Correções
 
+- fix: resolve a short method-origin in fetch-template --apply ([#346](https://github.com/FHDumont/ai-engineering-team-template/pull/346)) · 2026-11-28
 - fix: fetch-template.sh --apply survives replacing itself ([#329](https://github.com/FHDumont/ai-engineering-team-template/pull/329)) · 2026-11-27
 - test: accept an app scripts/lib folder in test_method_folder ([#325](https://github.com/FHDumont/ai-engineering-team-template/pull/325)) · 2026-11-27
 - fix: read files from the logical root in check-env and machine-slots ([#291](https://github.com/FHDumont/ai-engineering-team-template/pull/291)) · 2026-11-26
