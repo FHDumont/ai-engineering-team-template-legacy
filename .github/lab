@@ -1,0 +1,8 @@
+# Lab of this repository, read by .method/scripts/lab.sh (the owner runs it in the terminal).
+# Lines: "up: <command>", "down: <command>" and one "link: <path>" per file or folder outside git
+# that the lab needs (it becomes a symbolic link in the phase worktree, never a copy).
+# The commands run with the chosen folder as the current directory and LAB_DIR, LAB_MAIN_DIR and
+# LAB_ISSUE exported. Example for a compose app:
+#   up: docker compose up -d --build
+#   down: docker compose down
+#   link: .env

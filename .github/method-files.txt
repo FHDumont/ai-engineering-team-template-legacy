@@ -19,6 +19,7 @@
 .method/scripts/gen-roadmap.py
 .method/scripts/init-env.sh
 .method/scripts/integrate-parallel.sh
+.method/scripts/lab.sh
 .method/scripts/label-issue.sh
 .method/scripts/machine-slots.sh
 .method/scripts/measure-session.py
