@@ -117,7 +117,7 @@ assert_eq "1" "$(wc -l <"$RUNS" | tr -d ' ')" "the suite ran once for the two ca
 assert_eq "0" "$(cat "$TMP/first.rc")" "the first call finished"
 assert_eq "" "$(find "$AI_METHOD_CACHE/locks" -name '*.lock' -maxdepth 1)" "the lock is freed at the end"
 
-# Race (issue #358): the holder frees the lock between the waiter's last look at it and its
+# Race (FHDumont/ai-engineering-team-template#358): the holder frees the lock between the waiter's last look at it and its
 # next mkdir. A gate in front of the lock mkdir holds the waiter exactly there, so the holder
 # finishes in the gap; the waiter must print the result it left, not run the suite again.
 : >"$RUNS"
