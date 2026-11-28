@@ -54,6 +54,8 @@ Esta issue fecha no merge do PR. Não há fase de teste depois: a prova é a pri
 
 Regra: configuração dentro do projeto ou do container é da aplicação; qualquer arquivo de configuração ou segredo fora do projeto, no host, fica sempre em `$DUMONTECH_HOME` (`projetos/<repo>/` ou `shared/`), nunca em `~/.config/<app>/` nem `~/.<app>/`. O `check-env.sh` novo avisa (`warn:`) cada arquivo rastreado que cita um desses caminhos. Se o aviso aparecer, abra uma issue própria para migrar esses arquivos; o método não apaga nem move nada, e o aviso não impede a fase.
 
+Limites da máquina: o `machine-limits.env` saiu de `~/.config/ai-method/` e passou a `$DUMONTECH_HOME/shared/machine-limits.env` (ADR-009; `AI_METHOD_CONFIG` ainda troca a pasta). O caminho antigo nunca é lido: se ele existir, o script avisa (`warn:`, sem mudar o código de saída) e o dono copia à mão o que quiser para o novo e apaga o antigo; o método não apaga nem move nada. Na primeira execução o arquivo novo nasce do `.example`, e a skill `setup` pergunta os limites de novo nesta máquina. Repo ainda numa versão anterior segue lendo o caminho antigo até atualizar o método.
+
 ## Troca de caminhos (scripts/ para .method/scripts/)
 
 Todo `scripts/` do método passa a `.method/scripts/`; o link `scripts` deixou de existir. Nos arquivos que o `--apply` não sobrescreve (`adapted`, `repo-owned`) e no que é só do repo, troque à mão:
