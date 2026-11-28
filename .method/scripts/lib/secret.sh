@@ -13,7 +13,8 @@
 #      never run with `source`:
 #      - the repo .env: PROCESS_ENV_FILE, else the first that exists of
 #        $DUMONTECH_HOME/projetos/<repo-slug>/.env, ~/.<repo-slug>/.env,
-#        ~/.config/<repo-slug>/.env (legacy, warns); none exists: the first one
+#        ~/.config/<repo-slug>/.env (the last two are legacy, read only for
+#        migration, ADR-009: new files go only under $DUMONTECH_HOME); none exists: the first one
 #        is the path to create. DUMONTECH_HOME defaults to ~/.dumontech and the
 #        slug is the repo name in `git remote`;
 #      - the shared bots file $DUMONTECH_HOME/shared/bots.env (never created or
