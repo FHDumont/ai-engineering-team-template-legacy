@@ -40,7 +40,7 @@ export PROCS_APP_MARK="$TMP/Claude.app"
 alive() { case "$(ps -o stat= -p "$1" 2>/dev/null)" in ""|Z*) echo dead ;; *) echo alive ;; esac; }
 # wait_for <seconds> <command...>: polls the command until it succeeds. The tests wait for
 # the event they need (a process up, a process gone), never for a fixed time: a loaded
-# machine starts and stops processes late (issue #358).
+# machine starts and stops processes late (FHDumont/ai-engineering-team-template#358).
 wait_for() {
   local n=$(( $1 * 10 )) i=0; shift
   while [ "$i" -lt "$n" ]; do "$@" && return 0; sleep 0.1; i=$((i + 1)); done
