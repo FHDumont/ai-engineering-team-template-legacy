@@ -363,6 +363,21 @@ mkdir -p "$lockbase"
 wait_start="$(now_epoch)"
 wait_tree="$(tree_key)"
 announced=0
+# Prints the result the holder left and exits, when it ran the same options on the same
+# tree after this call started; otherwise returns and the caller runs the suite itself.
+inherit_result() {
+  local r_ts r_rc r_args r_tree now_tree
+  [ -f "$resultf" ] || return 0
+  IFS="$(printf '\t')" read -r r_ts r_rc r_args r_tree <"$resultf" || true
+  now_tree="$(tree_key)"
+  if [ "${r_ts:-0}" -ge "$wait_start" ] && [ "${r_args:-}" = "$args" ] &&
+     [ "${r_tree:-}" = "$wait_tree" ] && [ "$now_tree" = "$wait_tree" ] &&
+     [ "${r_tree:-}" != stale ]; then
+    [ "${1:-}" != held ] || rm -rf "$lockdir"   # taken by the mkdir above: give it back
+    sed 1d "$resultf"
+    exit "${r_rc:-1}"
+  fi
+}
 while ! mkdir "$lockdir" 2>/dev/null; do
   holder="$(cat "$lockdir/pid" 2>/dev/null || true)"
   if [ -n "$holder" ] && ! pid_alive "$holder"; then
@@ -377,17 +392,13 @@ while ! mkdir "$lockdir" 2>/dev/null; do
     die "timeout waiting for the validate.sh running in this worktree (pid ${holder:-?})" 4
   fi
   sleep "$AI_METHOD_POLL_SECONDS"
-  if [ ! -d "$lockdir" ] && [ -f "$resultf" ]; then
-    IFS="$(printf '\t')" read -r r_ts r_rc r_args r_tree <"$resultf" || true
-    now_tree="$(tree_key)"
-    if [ "${r_ts:-0}" -ge "$wait_start" ] && [ "${r_args:-}" = "$args" ] &&
-       [ "${r_tree:-}" = "$wait_tree" ] && [ "$now_tree" = "$wait_tree" ] &&
-       [ "${r_tree:-}" != stale ]; then
-      sed 1d "$resultf"
-      exit "${r_rc:-1}"
-    fi
-  fi
+  [ -d "$lockdir" ] || inherit_result
 done
+# The holder may have freed the lock between the last look and the mkdir above (issue #358):
+# it wrote its result before it did, so a call that waited takes it instead of a second run.
+if [ "$announced" = 1 ]; then
+  inherit_result held
+fi
 echo $$ >"$lockdir/pid"
 run_tree="$(tree_key)"
 printf '%s\n' "$run_tree" >"$lockdir/tree"
