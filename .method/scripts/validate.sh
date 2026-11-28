@@ -394,7 +394,7 @@ while ! mkdir "$lockdir" 2>/dev/null; do
   sleep "$AI_METHOD_POLL_SECONDS"
   [ -d "$lockdir" ] || inherit_result
 done
-# The holder may have freed the lock between the last look and the mkdir above (issue #358):
+# The holder may have freed the lock between the last look and the mkdir above (FHDumont/ai-engineering-team-template#358):
 # it wrote its result before it did, so a call that waited takes it instead of a second run.
 if [ "$announced" = 1 ]; then
   inherit_result held
