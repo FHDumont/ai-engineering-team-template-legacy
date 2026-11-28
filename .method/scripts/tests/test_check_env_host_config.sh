@@ -20,17 +20,17 @@ mk() { # mk <content>: fake repo with one tracked script
 }
 
 out="$(run_env "$(mk 'source ~/.config/meu-app/agent.env')")"
-assert_contains "$out" "warn: run.sh cites a host config path" "~/.config citation warns"
+assert_contains "$out" "warn: run.sh cites a host config path" "dot-config citation warns"
 assert_contains "$out" "exit=0" "the warning does not change the exit code"
 
 out="$(run_env "$(mk 'source ~/.meu-app/agent.env')")"
-assert_contains "$out" "warn: run.sh cites" "~/.<slug> citation warns"
+assert_contains "$out" "warn: run.sh cites" "dot-slug citation warns"
 
 out="$(run_env "$(mk 'source "${HOME}/.config/x/a.env"')")"
 assert_contains "$out" "warn: run.sh cites" "HOME in braces citation warns"
 
 out="$(run_env "$(mk 'cache=~/.cache/meu-app/data')")"
-assert_not_contains "$out" "host config path" "~/.cache is not config"
+assert_not_contains "$out" "host config path" "dot-cache is not config"
 
 out="$(run_env "$(mk 'echo nothing')")"
 assert_not_contains "$out" "host config path" "a repo without citations does not warn"
