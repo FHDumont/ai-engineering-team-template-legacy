@@ -721,6 +721,7 @@ A proteção exige `review/independent` em todo PR. A branch de fase (`feat/issu
 Um PR cuja branch não é uma dessas recebe o status e faz merge só por `close-phase.sh --pr <N>`:
 
 - `--publish-review <arquivo> [--verdict success|failure]` publica `review/independent` no SHA do head desse PR. O arquivo tem de ser o parecer salvo daquele SHA (`.process/reviewer-<sha>.md`) e o veredito é o da sua linha `Veredito:`.
+- `--publish-review` aceita também um head com nome de fase quando o trace do checkout (`.process/events.jsonl`) não registra fase para ele: nenhum `phase_opened` nem `phase_session` da issue e nenhum `phase_push` da branch (correção de texto sem sessão de fase). Com fase registrada, ou com trace ausente ou ilegível, recusa como antes e a fase segue no `--merge`. O `--merge --pr` não muda: head de fase é sempre recusado.
 - `--merge --owner-ok <SHA>` só mergeia quando esse SHA é o HEAD do PR, o check run `CI` desse SHA terminou com `success` e o parecer independente salvo desse SHA tem veredito `success`. SHA diferente, CI ausente e head de fase (`fix/issue-*` e os outros três prefixos) são recusados.
 
 O `.method/scripts/setup-repo.sh` e o README avisam isso antes de a proteção ser ligada.

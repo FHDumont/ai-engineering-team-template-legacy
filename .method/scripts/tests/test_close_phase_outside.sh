@@ -2,7 +2,9 @@
 # A pull request that is not a phase branch (not fix/issue-*) receives
 # review/independent and merges only with --pr, --owner-ok equal to that PR
 # head, green CI and the saved independent review of that SHA. A phase branch
-# is refused on this path and keeps --merge.
+# is refused on this path and keeps --merge. The one exception is
+# --publish-review: a head named like a phase branch whose phase the trace of
+# the checkout never recorded (a text fix with no phase session) can publish.
 # shellcheck source=.method/scripts/tests/close_phase_common.sh
 source "$(dirname "$0")/close_phase_common.sh"
 
@@ -51,14 +53,75 @@ assert_contains "$(gh_calls)" "api -X POST repos/owner/repo/statuses/$OUTSHA -f 
 assert_contains "$(gh_calls)" "pr comment 40" "posts the saved review"
 assert_not_contains "$(git -C "$repo" rev-parse HEAD)" "$OUTSHA" "the checkout head is not the pull request head"
 
+publish_phase_name() { # publish_phase_name <branch>
+  FAKE_HEAD_BRANCH="$1" sh -c "cd '$repo' && '$CLOSE' --pr 40 --publish-review '$repo/.process/reviewer-$OUTSHA.md' --verdict success"
+}
+unrelated_trace() { # a trace with events of other work: no phase of issue 9
+  reset_phase_evidence
+  ev SessionStart child
+  ev phase_opened plan 7
+  ev phase_session child 7
+  jq -cn '{event: "phase_push", branch: "feat/issue-7-y", sha: "abc"}' >>"$TRACE"
+}
+
 for phase_branch in feat/issue-9-x fix/issue-9-x docs/issue-9-x chore/issue-9-x; do
+  # No trace at all: nothing shows that the phase does not exist, so it is refused.
+  reset_phase_evidence
   : >"$FAKE_GH_LOG"
-  assert_status 2 "refuses to publish a phase branch $phase_branch through --pr" \
-    env FAKE_HEAD_BRANCH="$phase_branch" \
-    sh -c "cd '$repo' && '$CLOSE' --pr 40 --publish-review '$repo/.process/reviewer-$OUTSHA.md' --verdict success"
-  assert_contains "$(last_output)" "phase branch" "says a phase branch keeps --merge ($phase_branch)"
-  assert_not_contains "$(gh_calls)" "statuses" "no status on a phase branch ($phase_branch)"
+  assert_status 2 "refuses to publish a phase branch $phase_branch through --pr with no trace" \
+    publish_phase_name "$phase_branch"
+  assert_contains "$(last_output)" "phase branch" "says a phase branch keeps --merge, no trace ($phase_branch)"
+  assert_contains "$(last_output)" "cannot show" "says the trace cannot show that no phase exists ($phase_branch)"
+  assert_not_contains "$(gh_calls)" "statuses" "no status on a phase branch with no trace ($phase_branch)"
+
+  # A trace that is not JSON: same refusal.
+  reset_phase_evidence
+  printf 'not json\n' >"$TRACE"
+  : >"$FAKE_GH_LOG"
+  assert_status 2 "refuses to publish a phase branch $phase_branch through --pr with a broken trace" \
+    publish_phase_name "$phase_branch"
+  assert_not_contains "$(gh_calls)" "statuses" "no status on a phase branch with a broken trace ($phase_branch)"
+
+  # A phase of the issue is recorded: it keeps the phase path, whatever its session.
+  reset_phase_evidence
+  ev phase_opened plan 9
+  : >"$FAKE_GH_LOG"
+  assert_status 2 "refuses to publish a phase branch $phase_branch through --pr when phase_opened is recorded" \
+    publish_phase_name "$phase_branch"
+  assert_contains "$(last_output)" "records its phase" "says the trace records the phase ($phase_branch)"
+  assert_not_contains "$(gh_calls)" "statuses" "no status on a phase with phase_opened ($phase_branch)"
+
+  reset_phase_evidence
+  ev phase_session child 9
+  : >"$FAKE_GH_LOG"
+  assert_status 2 "refuses to publish a phase branch $phase_branch through --pr when only phase_session is recorded" \
+    publish_phase_name "$phase_branch"
+  assert_not_contains "$(gh_calls)" "statuses" "no status on a phase with phase_session ($phase_branch)"
+
+  reset_phase_evidence
+  jq -cn --arg b "$phase_branch" '{event: "phase_push", branch: $b, sha: "abc"}' >"$TRACE"
+  : >"$FAKE_GH_LOG"
+  assert_status 2 "refuses to publish a phase branch $phase_branch through --pr when its phase_push is recorded" \
+    publish_phase_name "$phase_branch"
+  assert_not_contains "$(gh_calls)" "statuses" "no status on a phase with phase_push ($phase_branch)"
+
+  # No phase of this issue in a trace that holds other work: a text fix with no phase session publishes.
+  unrelated_trace
+  : >"$FAKE_GH_LOG"
+  assert_status 0 "publishes review/independent on $phase_branch when the trace records no phase for it" \
+    publish_phase_name "$phase_branch"
+  assert_contains "$(last_output)" "records no phase" "says the head is treated as a PR with no phase ($phase_branch)"
+  assert_contains "$(gh_calls)" "api -X POST repos/owner/repo/statuses/$OUTSHA -f state=success -f context=review/independent" \
+    "sets review/independent on $phase_branch with no recorded phase"
+  assert_contains "$(gh_calls)" "pr comment 40" "posts the saved review on $phase_branch with no recorded phase"
 done
+
+# An empty trace file (hooks created it, no phase) is a trace that records no phase.
+reset_phase_evidence
+: >"$TRACE"
+: >"$FAKE_GH_LOG"
+assert_status 0 "publishes on a phase branch name when the trace is empty" publish_phase_name feat/issue-9-x
+reset_phase_evidence
 
 : >"$FAKE_GH_LOG"
 assert_status 5 "refuses a non-phase merge without --owner-ok" \
@@ -80,6 +143,8 @@ assert_contains "$(last_output)" "CI is missing" "says CI is missing"
 assert_not_contains "$(gh_calls)" "pr merge" "no merge without CI"
 
 for phase_branch in feat/issue-9-x fix/issue-9-x docs/issue-9-x chore/issue-9-x; do
+  # The merge keeps the phase gate even when the trace records no phase for the branch.
+  unrelated_trace
   : >"$FAKE_GH_LOG"
   assert_status 2 "refuses to merge a phase branch $phase_branch through --pr" \
     env FAKE_HEAD_BRANCH="$phase_branch" \
@@ -104,6 +169,10 @@ assert_contains "$calls" "pr merge 40 --repo owner/repo --auto --rebase --delete
 assert_not_contains "$calls" "--admin" "never as admin"
 assert_not_contains "$calls" "--squash" "never squash"
 
+publish_fn="$(sed -n '/^outside_publish() {/,/^}$/p' "$SCRIPTS/close-phase.sh")"
+assert_contains "$publish_fn" 'outside_refs "$pr" review' "only the publish path asks for the no-phase exception"
+merge_refs_fn="$(sed -n '/^outside_merge() {/,/^}$/p' "$SCRIPTS/close-phase.sh")"
+assert_not_contains "$merge_refs_fn" "outside_refs \"\$pr\" review" "the non-phase merge never asks for the exception"
 outside_fn="$(sed -n '/^outside_merge() {/,/^}$/p' "$SCRIPTS/close-phase.sh")"
 assert_contains "$outside_fn" "owner_ok" "the non-phase merge checks --owner-ok"
 assert_not_contains "$outside_fn" "phase_gate" "the non-phase merge does not call the phase gate"

@@ -110,12 +110,16 @@
 #: --pr N: a pull request whose head is not a phase branch. A phase branch is
 #:   <type>/issue-<n>-* with type feat, fix, docs or chore (new-phase.sh),
 #:   including fix/issue-*. --pr does not use the phase gate and it does not
-#:   change --merge for a phase branch. --publish-review posts review/independent
+#:   change --merge for a phase branch. --publish-review also takes a head with such
+#:   a name when the trace of this checkout records no phase for it (no phase_opened
+#:   or phase_session of the issue, no phase_push of the branch: a text fix with no
+#:   phase); with a recorded phase, or a trace that is missing or not JSON, it is
+#:   refused (exit 2) and the phase path stays. --publish-review posts review/independent
 #:   on that pull request's head SHA from the saved review of that SHA
 #:   (.process/reviewer-<sha>.md; the .verdict is read from its Veredito line). --merge is refused
 #:   unless --owner-ok is that same SHA, the CI check run on it is success, and
 #:   the saved independent review of that SHA has verdict success. A wrong SHA,
-#:   missing CI and a phase head are refused. The phase path stays --merge.
+#:   missing CI and a phase head are refused, whatever the trace says. The phase path stays --merge.
 #: --prepare, --publish-review, --check and --merge exit 9 in the session that
 #:   opened the phase (phase_opened): it forwards the request to the child
 #:   session and stops.
@@ -1253,9 +1257,27 @@ abort() {
   [ "$board" = 0 ] || die "phase #$n is aborted and cleaned up, but the board was not updated (cause and fix above)"
 }
 
+# Whether the trace of this checkout records a phase for <issue> or <branch>: a phase_opened or
+# phase_session of the issue, or a phase_push of the branch. Prints yes, no or unknown. Unknown is
+# no trace, or a line that is not JSON: nothing then shows that no phase exists.
+phase_recorded() { # phase_recorded <issue> <branch>
+  local events out
+  [ -n "$1" ] || { echo unknown; return 0; }
+  events="$(phase_trace_file "$ROOT" 2>/dev/null)" && [ -f "$events" ] || { echo unknown; return 0; }
+  out="$(jq -rs --arg i "$1" --arg b "$2" '
+      [.[] | select(type == "object")] as $e
+      | if ([$e[] | select((.event | IN("phase_opened", "phase_session")) and ((.issue // "") | tostring) == $i)] | length) > 0
+          or ([$e[] | select(.event == "phase_push" and .branch == $b)] | length) > 0
+        then "yes" else "no" end' "$events" 2>/dev/null)" || { echo unknown; return 0; }
+  echo "$out"
+}
+
 # Head of a pull request that is not a phase. Prints "<sha>\t<base>".
-# A fix/issue-* head is refused: that branch keeps --merge and the phase gate.
-outside_refs() { # outside_refs <pull request number>
+# A fix/issue-* head is refused: that branch keeps --merge and the phase gate. With "review" (the
+# --publish-review path only), a head whose name is a phase branch but whose phase the trace of
+# this checkout never recorded, a text fix with no phase session, is accepted; a phase the trace
+# records, or a trace that cannot say, is refused as before.
+outside_refs() { # outside_refs <pull request number> [review]
   local info branch sha base
   info="$(gh pr view "$1" --repo "$repo" --json headRefName,headRefOid,baseRefName)"
   branch="$(printf '%s' "$info" | jq -r '.headRefName // empty')"
@@ -1265,7 +1287,14 @@ outside_refs() { # outside_refs <pull request number>
   # new-phase.sh: <type>/issue-<n>-<slug>, type feat, fix, docs or chore.
   case "$branch" in
     feat/issue-*|fix/issue-*|docs/issue-*|chore/issue-*)
-      die "refused: PR #$1 is on phase branch $branch: a phase branch keeps close-phase.sh --merge" 2 ;;
+      if [ "${2:-}" != review ]; then
+        die "refused: PR #$1 is on phase branch $branch: a phase branch keeps close-phase.sh --merge" 2
+      fi
+      case "$(phase_recorded "$(issue_from_branch "$branch")" "$branch")" in
+        no) echo "note: PR #$1 is on $branch, a phase branch name, but the trace records no phase for it: the review is published as for a PR with no phase; --merge stays on the phase gate" >&2 ;;
+        yes) die "refused: PR #$1 is on phase branch $branch and the trace records its phase: a phase branch keeps close-phase.sh --merge" 2 ;;
+        *) die "refused: PR #$1 is on phase branch $branch and the trace of this checkout cannot show that no phase exists (no trace, or a line that is not JSON): a phase branch keeps close-phase.sh --merge" 2 ;;
+      esac ;;
   esac
   printf '%s\t%s\n' "$sha" "$base"
 }
@@ -1311,7 +1340,7 @@ outside_publish() {
   case "$verdict" in ''|success|failure) ;; *) die "--verdict must be success or failure" 2 ;; esac
   "$HERE/check-attribution.sh" --text-file "$review_file" >/dev/null || die "review has AI attribution"
   local refs sha desc
-  refs="$(outside_refs "$pr")" || exit $?
+  refs="$(outside_refs "$pr" review)" || exit $?
   sha="${refs%%$'\t'*}"
   if [ -z "$verdict" ]; then
     verdict="$(opinion_verdict "$(opinion_dir "reviewer-$sha")/reviewer-$sha.md")" || exit $?
